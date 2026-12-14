@@ -1,0 +1,52 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isTeacher() { return signedIn() && exists(/databases/$(database)/documents/teachers/$(request.auth.uid)); }
+    function onlyChanges(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
+
+    // Teacher seat: the first person to claim it sets a secret key. Nobody can read it.
+    match /secrets/teacher {
+      allow create: if signedIn();
+      allow read, update, delete: if false;
+    }
+    // A device becomes a teacher device only by presenting the secret key.
+    match /teachers/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.key == get(/databases/$(database)/documents/secrets/teacher).data.key;
+      allow delete: if isTeacher();
+    }
+    match /config/main {
+      allow read: if signedIn();
+      allow write: if isTeacher();
+    }
+    // Names and reminder settings. Each person edits only their own.
+    match /people/{uid} {
+      allow read: if signedIn();
+      allow write: if signedIn() && request.auth.uid == uid;
+    }
+    match /students/{id} {
+      allow read: if signedIn();
+      allow create, delete: if isTeacher();
+      // Teacher edits anything. A parent can only add themselves to parentIds.
+      allow update: if isTeacher() || (signedIn() && onlyChanges(['parentIds'])
+        && request.auth.uid in request.resource.data.parentIds
+        && request.resource.data.parentIds.hasAll(resource.data.parentIds)
+        && request.resource.data.parentIds.size() == resource.data.parentIds.size() + 1);
+    }
+    match /requests/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.from == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && (request.resource.data.fromRole == 'parent' || isTeacher());
+      allow update: if signedIn() && onlyChanges(['status', 'decidedBy', 'decidedAt'])
+        && request.resource.data.decidedBy == request.auth.uid
+        && resource.data.status == 'pending';
+    }
+    match /overrides/{id} {
+      allow read: if signedIn();
+      allow write: if signedIn();
+    }
+  }
+}
