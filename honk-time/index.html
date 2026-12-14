@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Honk Time</title>
+<meta name="claude:search" content="A piano lesson scheduler for a teacher and the families of the students. Each student has a weekly lesson slot and a town, and the app blocks times that would mean too much driving between towns. Teachers and parents propose new times, the other side accepts or declines, and everyone gets in-app reminders 24 or 48 hours ahead. A cartoon goose mascot runs through the app, like a friendly booking calendar.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Honk Time">
+<meta name="theme-color" content="#1f5f7a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1b22);--ink:light-dark(#14232b,#eef4f6);--mute:light-dark(#5b6b73,#9fb2bb);--pond:light-dark(#1f5f7a,#1b4a5f);--pondtxt:#fff;--beak:#f28c28;--card:light-dark(#f3f8fa,#16262f);--line:light-dark(#d9e4e9,#27404c);--ok:light-dark(#1d7a4a,#5cc98f);--no:light-dark(#b3372c,#ff8a7a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fredoka,Inter,sans-serif;line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;font-size:16px}
+button{min-height:44px;border-radius:12px;border:0;padding:0 16px;cursor:pointer;font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--beak);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--pond);color:var(--pondtxt)}
+.hd{max-width:1000px;margin:0 auto;padding:20px 16px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:end}
+.hd h1{font-size:clamp(34px,8vw,50px)}
+.hd p{margin:6px 0 16px;opacity:.85}
+.goose{width:clamp(96px,26vw,150px);display:block}
+.keys{height:22px;background:repeating-linear-gradient(90deg,#fff 0 30px,#14232b 30px 32px);position:relative}
+.keys::after{content:"";position:absolute;inset:0 0 9px 0;background:repeating-linear-gradient(90deg,transparent 0 21px,#14232b 21px 39px,transparent 39px 64px,#14232b 64px 82px,transparent 82px 96px)}
+nav{max-width:1000px;margin:0 auto;display:flex;gap:6px;padding:12px 16px 0;flex-wrap:wrap}
+nav button{background:transparent;color:var(--ink);border:1px solid var(--line)}
+nav button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.badge{display:inline-block;background:var(--beak);color:#14232b;border-radius:99px;padding:0 8px;margin-left:6px;font-size:13px}
+</style>
+<header>
+  <div class="hd">
+    <div>
+      <h1>Honk Time</h1>
+      <p id="sub">Piano lessons, moved without the group text.</p>
+    </div>
+    <svg class="goose" viewBox="0 0 160 150" role="img" aria-label="Goose mascot in a bow tie">
+      <ellipse cx="78" cy="138" rx="56" ry="7" fill="#000" opacity=".18"/>
+      <path d="M62 126l-6 10h14M92 126l-6 10h14" stroke="#f28c28" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      <path d="M30 92c0-22 24-36 52-34 10-14 6-30 8-44 2-10 12-14 20-10 9 4 10 14 6 24-5 12-8 22-2 34 14 8 20 22 16 36-5 20-30 30-56 28C46 124 30 112 30 92z" fill="#fff" stroke="#14232b" stroke-width="3.5" stroke-linejoin="round"/>
+      <path d="M44 92c10 10 30 12 46 4" stroke="#c9d6dc" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <path d="M115 16l24 4-22 9z" fill="#f28c28" stroke="#14232b" stroke-width="3" stroke-linejoin="round"/>
+      <circle cx="106" cy="16" r="3.6" fill="#14232b"/>
+      <path d="M88 58l-10-6v14zM88 58l10-6v14z" fill="#14232b"/>
+      <circle cx="88" cy="58" r="3" fill="#f28c28"/>
+    </svg>
+  </div>
+  <div class="keys" aria-hidden="true"></div>
+</header>
+<nav id="nav" aria-label="Views"></nav>
+
+<style>
+main{max-width:1000px;margin:0 auto;padding:16px 16px 60px;display:grid;gap:20px}
+.card{background:var(--card);border-radius:16px;padding:16px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.lesson{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.lesson:first-child{border-top:0}
+.date{background:var(--pond);color:#fff;border-radius:12px;width:58px;text-align:center;padding:6px 0;font-family:Fredoka,sans-serif;line-height:1.1}
+.date b{display:block;font-size:22px}
+.date small{font-size:13px;opacity:.85}
+.who{font-weight:600}
+.meta{color:var(--mute);font-size:14px}
+.moved{color:var(--beak);font-weight:600}
+.skip{text-decoration:line-through;opacity:.6}
+.primary{background:var(--beak);color:#14232b}
+.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.yes{background:var(--ok);color:#fff}.no{background:var(--no);color:#fff}
+.empty{display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;align-items:center;color:var(--mute)}
+.remind{background:var(--beak);color:#14232b;border-radius:16px;padding:14px 16px;display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:center;font-weight:500}
+h2{font-size:clamp(24px,5vw,32px);margin-bottom:8px}
+h3{font-size:20px;margin-bottom:6px}
+label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+input,select,textarea{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 10px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.week{display:grid;gap:10px}
+.day{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.day:first-child{border-top:0}
+.day .dn{font-family:Fredoka,sans-serif;font-size:18px}
+.day.today .dn{color:var(--beak)}
+.slot{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:6px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center}
+.req{border-top:1px solid var(--line);padding:12px 0;display:grid;gap:8px}
+.req:first-child{border-top:0}
+.code{font-family:Fredoka,sans-serif;font-size:20px;letter-spacing:.08em;background:var(--bg);border-radius:8px;padding:2px 10px}
+.err{color:var(--no);font-weight:600;min-height:1.4em}
+.area{display:inline-block;font-size:13px;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:0 8px;color:var(--mute)}
+.drive{font-size:13px;font-weight:600;color:var(--no);margin:2px 0 6px}
+.note{font-size:13px;color:var(--mute)}
+dialog{border:0;border-radius:18px;background:var(--bg);color:var(--ink);padding:20px;width:min(440px,calc(100vw - 24px))}
+dialog::backdrop{background:rgba(10,20,26,.55)}
+</style>
+<main id="app">
+  <div class="card empty" id="boot"><svg viewBox="0 0 60 60" width="56"><circle cx="30" cy="30" r="26" fill="var(--pond)"/><path d="M22 36c0-8 6-12 12-12 0-6 2-10 6-10s5 4 3 8c-2 4-2 8 1 10 3 3 3 8-2 10-6 3-20 2-20-6z" fill="#fff"/><path d="M45 16l7 2-7 3z" fill="#f28c28"/></svg><div>Waddling over to the pond… loading your lessons.</div></div>
+</main>
+
+<dialog id="dlg"><form method="dialog" id="dform"></form></dialog>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const at=(ds,t)=>{const d=pd(ds);const[h,m]=t.split(':').map(Number);d.setHours(h,m,0,0);return d};
+const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const SD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const MO=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const fmtT=t=>{let[h,m]=t.split(':').map(Number);const ap=h>=12?'PM':'AM';h=h%12||12;return h+':'+pad(m)+' '+ap};
+const fmtD=ds=>{const d=pd(ds);return SD[d.getDay()]+' '+MO[d.getMonth()]+' '+d.getDate()};
+const rid=()=>Math.random().toString(36).slice(2,10);
+const code=()=>Array.from({length:5},()=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*31)]).join('');
+const HONK='<svg viewBox="0 0 60 60" width="56" aria-hidden="true"><circle cx="30" cy="30" r="26" fill="var(--pond)"/><path d="M22 36c0-8 6-12 12-12 0-6 2-10 6-10s5 4 3 8c-2 4-2 8 1 10 3 3 3 8-2 10-6 3-20 2-20-6z" fill="#fff"/><path d="M45 16l7 2-7 3z" fill="#f28c28"/></svg>';
+const empty=t=>`<div class="empty">${HONK}<div>${t}</div></div>`;
+
+const S={db:null,me:null,teacher:false,people:{},cfg:null,students:[],reqs:[],ovr:{},prefs:{remind:24},view:'home',weekOff:0,names:{},loaded:{c:0,s:0,r:0,o:0}};
+
+function lessons(st,weeks=8,fromD){
+  const out=[];const start=fromD?new Date(fromD):new Date();start.setHours(0,0,0,0);
+  const d=new Date(start);d.setDate(d.getDate()-7);
+  while(d.getDay()!==Number(st.day))d.setDate(d.getDate()+1);
+  for(let w=0;w<weeks+2;w++){
+    const key=ymd(d);const o=S.ovr[st.id+'_'+key];
+    const date=o&&!o.skipped?o.newDate:key,time=o&&!o.skipped?o.newTime:st.time;
+    out.push({sid:st.id,st,key,date,time,skipped:!!(o&&o.skipped),moved:!!(o&&!o.skipped),start:at(date,time)});
+    d.setDate(d.getDate()+7);
+  }
+  return out;
+}
+const upcoming=(st,weeks=6)=>{const now=Date.now();return lessons(st,weeks).filter(l=>l.start.getTime()+(st.dur||30)*6e4>now).sort((a,b)=>a.start-b.start).slice(0,weeks)};
+const isTeacher=()=>S.teacher;
+const myKids=()=>S.students.filter(s=>(s.parentIds||[]).includes(S.me));
+const visibleKids=()=>isTeacher()?S.students:myKids();
+const pendingFor=()=>S.reqs.filter(r=>r.status==='pending'&&canRespond(r));
+function canRespond(r){const st=S.students.find(s=>s.id===r.studentId);if(!st||r.from===S.me)return false;return r.fromRole==='teacher'?(st.parentIds||[]).includes(S.me):isTeacher()}
+const areaOf=s=>String((s&&s.area)||'').trim().toLowerCase();
+const bufMin=()=>Number(S.cfg&&S.cfg.buffer!=null?S.cfg.buffer:30);
+function conflict(dateStr,time,dur,sid,key){
+  const s0=at(dateStr,time).getTime(),s1=s0+dur*6e4;
+  const me=S.students.find(s=>s.id===sid),buf=bufMin()*6e4;let travel=null;
+  for(const st of S.students){for(const l of lessons(st,10,pd(dateStr).getTime()-14*864e5)){
+    if(l.skipped||(st.id===sid&&l.key===key))continue;
+    if(l.date!==dateStr)continue;
+    const a=l.start.getTime(),b=a+(st.dur||30)*6e4;
+    if(s0<b&&a<s1)return{st,kind:'overlap'};
+    if(!travel&&buf&&areaOf(me)&&areaOf(st)&&areaOf(me)!==areaOf(st)){
+      const gap=s0>=b?(s0-b):(a-s1);
+      if(gap<buf)travel={st,kind:'travel',gap:Math.round(gap/6e4)};
+    }
+  }}
+  return travel;
+}
+const conflictMsg=(c,teacher)=>c.kind==='overlap'
+  ?(teacher?`That overlaps ${c.st.name}'s lesson.`:'That slot is taken by another student. Try another time.')
+  :(teacher?`Only ${c.gap} min between this and ${c.st.name} in ${c.st.area}. Your drive buffer is ${bufMin()} min. Tap Send again to override.`:'That time means too much driving for the teacher. Try another time.');
+const nm=id=>id===S.me?'You':((S.people[id]&&S.people[id].name)||'Someone');
+
+function render(){
+  const app=$('#app');
+  if(!S.db){app.innerHTML=`<div class="card">${empty(S.err||'The goose couldn\'t reach the pond. Check your connection and reload.')}</div>`;return}
+  const t=isTeacher(),pend=pendingFor();
+  document.title=(pend.length?'('+pend.length+') ':'')+'Honk Time';
+  $('#sub').textContent=t?'Teacher view // every student, one pond.':myKids().length?'Family view // your lessons and requests.':'Piano lessons, moved without the group text.';
+  const tabs=[['home',t?'This week':'My lessons'],['inbox','Inbox'],['history','History']];
+  if(t)tabs.push(['students','Students']);
+  tabs.push(['settings','Settings']);
+  $('#nav').innerHTML=tabs.map(([k,l])=>`<button data-v="${k}" aria-pressed="${S.view===k}">${l}${k==='inbox'&&pend.length?`<span class="badge">${pend.length}</span>`:''}</button>`).join('');
+  if(!myName()||(!t&&!myKids().length&&S.view!=='settings')){app.innerHTML=setupView();return}
+  app.innerHTML=reminderBanner()+({home:t?weekView:familyView,inbox:inboxView,history:historyView,students:studentsView,settings:settingsView}[S.view]||familyView)();
+}
+
+function reminderBanner(){
+  const hrs=Number(S.prefs.remind)||24,now=Date.now(),lim=now+hrs*36e5;
+  const soon=[];for(const st of visibleKids())for(const l of upcoming(st,2))if(!l.skipped&&l.start.getTime()>now&&l.start.getTime()<=lim)soon.push(l);
+  if(!soon.length)return'';
+  soon.sort((a,b)=>a.start-b.start);
+  return `<div class="remind" role="status"><svg viewBox="0 0 44 44" width="44" aria-hidden="true"><circle cx="22" cy="22" r="20" fill="#fff"/><path d="M15 27c0-6 4-9 9-9 0-4 1-7 4-7s4 3 2 6c-1 3-1 6 1 7 2 2 2 6-2 7-5 2-14 1-14-4z" fill="#14232b"/></svg><div><b>Honk! Lesson reminder.</b><br>${soon.map(l=>`${esc(l.st.name)} // ${fmtD(l.date)} at ${fmtT(l.time)}`).join('<br>')}</div></div>`;
+}
+
+function lessonRow(l,showName=true){
+  const st=l.st,d=pd(l.date);
+  const pend=S.reqs.find(r=>r.status==='pending'&&r.studentId===st.id&&r.lessonKey===l.key);
+  const lockd=l.start.getTime()-Date.now()<24*36e5;
+  return `<div class="lesson"><div class="date"><small>${SD[d.getDay()]}</small><b>${d.getDate()}</b><small>${MO[d.getMonth()]}</small></div>
+  <div><div class="who ${l.skipped?'skip':''}">${showName?esc(st.name)+' // ':''}${fmtT(l.time)}</div>
+  <div class="meta">${l.skipped?'Skipped this week':l.moved?`<span class="moved">Moved</span> from ${fmtD(l.key)} ${fmtT(st.time)}`:`${st.dur||30} min // regular slot`}${pend?` // <b>request pending</b>`:''}</div></div>
+  <div>${pend?'':lockd?'<span class="note">Locked<br>&lt;24h</span>':`<button class="ghost" data-prop="${esc(st.id)}|${esc(l.key)}">Change</button>`}</div></div>`;
+}
+
+function familyView(){
+  const kids=myKids();
+  return kids.map(st=>`<section class="card"><h2>${esc(st.name)}</h2><p class="meta" style="margin:0 0 6px">Every ${DAYS[st.day]} at ${fmtT(st.time)}</p>${upcoming(st,6).map(l=>lessonRow(l,false)).join('')}</section>`).join('')
+   +`<section class="card"><h3>Add another kid</h3><p class="meta" style="margin:0 0 8px">Ask the teacher for their join code.</p>${joinForm()}</section>`;
+}
+function weekView(){
+  const base=new Date();base.setHours(0,0,0,0);base.setDate(base.getDate()-base.getDay()+S.weekOff*7);
+  const days=Array.from({length:7},(_,i)=>{const d=new Date(base);d.setDate(d.getDate()+i);return d});
+  const all=[];for(const st of S.students)for(const l of lessons(st,12,base.getTime()-7*864e5))all.push(l);
+  const end=new Date(base);end.setDate(end.getDate()+7);
+  const tk=ymd(new Date());
+  const body=days.map(d=>{const k=ymd(d);const ls=all.filter(l=>l.date===k).sort((a,b)=>a.start-b.start);const act=ls.filter(l=>!l.skipped);
+    return `<div class="day ${k===tk?'today':''}"><div class="dn">${SD[d.getDay()]}<div class="meta">${MO[d.getMonth()]} ${d.getDate()}</div></div><div>${ls.length?ls.map(l=>{const pend=S.reqs.find(r=>r.status==='pending'&&r.studentId===l.sid&&r.lessonKey===l.key);const lock=l.start.getTime()-Date.now()<24*36e5;const i=act.indexOf(l),prev=i>0?act[i-1]:null;const tight=prev&&areaOf(prev.st)&&areaOf(l.st)&&areaOf(prev.st)!==areaOf(l.st)&&(l.start-prev.start-(prev.st.dur||30)*6e4)<bufMin()*6e4;return `${tight?`<div class="drive">Tight drive: ${esc(prev.st.area)} → ${esc(l.st.area)}</div>`:''}<div class="slot"><span class="${l.skipped?'skip':''}"><b>${fmtT(l.time)}</b> ${esc(l.st.name)}${l.st.area?` <span class="area">${esc(l.st.area)}</span>`:''}${l.moved?' <span class="moved">moved</span>':''}${pend?' <span class="note">pending</span>':''}</span>${pend||l.skipped||lock||l.start<Date.now()?'':`<button class="ghost" data-prop="${esc(l.sid)}|${esc(l.key)}">Change</button>`}</div>`}).join(''):'<span class="note">No lessons</span>'}</div></div>`}).join('');
+  return `<section class="card"><div class="row" style="justify-content:space-between"><h2>Week of ${MO[base.getMonth()]} ${base.getDate()}</h2><div class="row"><button class="ghost" data-wk="-1" aria-label="Previous week">‹</button><button class="ghost" data-wk="0">Today</button><button class="ghost" data-wk="1" aria-label="Next week">›</button></div></div>
+  ${S.students.length?`<div class="week">${body}</div>`:empty('No students yet. Head to <b>Students</b> to add your first one.')}</section>`;
+}
+function reqLine(r){
+  const st=S.students.find(s=>s.id===r.studentId);const sn=st?esc(st.name):'A student';
+  const what=r.skip?`skip the ${fmtD(r.lessonKey)} lesson`:`move ${fmtD(r.lessonKey)} → <b>${fmtD(r.newDate)} at ${fmtT(r.newTime)}</b>`;
+  return `<b>${esc(nm(r.from))}</b> (${r.fromRole}) asked to ${what} for ${sn}${r.note?`<div class="note">“${esc(r.note)}”</div>`:''}`;
+}
+function inboxView(){
+  const p=pendingFor(),mine=S.reqs.filter(r=>r.from===S.me&&r.status==='pending'),recent=S.reqs.filter(r=>r.from===S.me&&r.status!=='pending'&&Date.now()-(r.decidedAt||0)<7*864e5);
+  return `<section class="card"><h2>Needs your answer</h2>${p.length?p.map(r=>`<div class="req"><div>${reqLine(r)}</div><div class="row"><button class="yes" data-ans="${esc(r.id)}|1">Honk yes</button><button class="no" data-ans="${esc(r.id)}|0">Decline</button></div></div>`).join(''):empty('All quiet on the pond. Nothing to answer.')}</section>
+  <section class="card"><h3>Waiting on the other side</h3>${mine.length?mine.map(r=>`<div class="req"><div>${reqLine(r)}</div><div><button class="ghost" data-wd="${esc(r.id)}">Withdraw</button></div></div>`).join(''):'<p class="note">No open requests from you.</p>'}</section>
+  <section class="card"><h3>Answers from the last week</h3>${recent.length?recent.map(r=>`<div class="req"><div>${reqLine(r)}</div><div class="${r.status==='accepted'?'moved':'note'}">${r.status==='accepted'?'Accepted':r.status==='declined'?'Declined, original time stands':'Withdrawn'} by ${esc(nm(r.decidedBy))}</div></div>`).join(''):'<p class="note">Nothing new.</p>'}</section>`;
+}
+function historyView(){
+  const ids=new Set(visibleKids().map(s=>s.id));
+  const h=S.reqs.filter(r=>ids.has(r.studentId)).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).slice(0,60);
+  return `<section class="card"><h2>Change history</h2>${h.length?h.map(r=>`<div class="req"><div>${reqLine(r)}</div><div class="note">${new Date(r.createdAt).toLocaleDateString()} // ${r.status}${r.decidedBy?' by '+esc(nm(r.decidedBy)):''}</div></div>`).join(''):empty('No changes yet. Every lesson right where it belongs.')}</section>`;
+}
+function studentsView(){
+  return `<section class="card"><h2>Students</h2>${S.students.length?S.students.slice().sort((a,b)=>a.day-b.day||a.time.localeCompare(b.time)).map(s=>`<div class="req"><div class="row" style="justify-content:space-between"><div><b>${esc(s.name)}</b><div class="meta">${DAYS[s.day]} ${fmtT(s.time)} // ${s.dur||30} min // ${s.area?esc(s.area):'no town set'} // ${(s.parentIds||[]).length} parent${(s.parentIds||[]).length===1?'':'s'} linked</div></div><span class="code" title="Join code">${esc(s.code)}</span></div><div class="row"><button class="ghost" data-edit="${esc(s.id)}">Edit slot</button><button class="ghost" data-del="${esc(s.id)}">Remove</button></div></div>`).join(''):empty('No students yet. Add one below, then text the family their join code.')}</section>
+  <section class="card"><h3>Add a student</h3><form id="addS" class="grid2">
+   <label>Student name<input name="name" required maxlength="40" autocomplete="off"></label>
+   <label>Day<select name="day">${DAYS.map((d,i)=>`<option value="${i}">${d}</option>`).join('')}</select></label>
+   <label>Time<input type="time" name="time" required value="17:30"></label>
+   <label>Length<select name="dur"><option>30</option><option>45</option><option>60</option></select></label>
+   <label>Town / area<input name="area" maxlength="30" autocomplete="off" placeholder="e.g. Newton"></label>
+   <button class="primary" style="align-self:end">Add student</button></form>
+   <p class="err" id="sErr"></p><p class="note">Each student gets a join code. Families enter it once to link their kid.</p></section>`;
+}
+function joinForm(){return `<form id="join" class="row"><input name="code" placeholder="Join code" maxlength="5" autocapitalize="characters" autocomplete="off" style="width:150px;text-transform:uppercase"><button class="primary">Link my kid</button></form><p class="err" id="jErr"></p>`}
+const myName=()=>(S.people[S.me]&&S.people[S.me].name)||'';
+function setupView(){
+  const claimed=S.cfg&&S.cfg.claimed;
+  return `<section class="card"><h2>Welcome to the pond</h2>
+   <label style="max-width:320px">Your name (shown on requests)<input id="myName" maxlength="40" autocomplete="name" value="${esc(myName())}"></label>
+   <h3 style="margin-top:18px">I'm a parent</h3><p class="meta" style="margin:0 0 8px">Enter the join code your teacher sent you.</p>${joinForm()}
+   <h3 style="margin-top:18px">I'm the teacher</h3>${claimed
+     ?`<p class="meta" style="margin:0 0 8px">Teacher on a new phone? Enter your teacher key.</p><form id="tkey" class="row"><input name="key" placeholder="Teacher key" autocomplete="off" style="width:200px"><button class="ghost">Sign in as teacher</button></form><p class="err" id="kErr"></p>`
+     :`<p class="meta" style="margin:0 0 8px">Claim the teacher seat. Only one teacher can hold it.</p><button class="ghost" id="claim">I'm the teacher</button><p class="err" id="cErr"></p>`}</section>`;
+}
+function settingsView(){
+  const t=isTeacher();
+  return `<section class="card"><h2>Settings</h2><p class="note" style="margin-top:0">Reminders and requests show when you open Honk Time. Add it to your home screen: Share → Add to Home Screen.</p><label>Remind me before each lesson<select id="rem"><option value="24" ${S.prefs.remind==24?'selected':''}>24 hours before</option><option value="48" ${S.prefs.remind==48?'selected':''}>48 hours before</option></select></label>
+  </section>
+  ${t?`<section class="card"><h3>Drive buffer</h3><label>Minimum gap between lessons in different towns<select id="buf">${[0,15,30,45,60].map(n=>`<option value="${n}" ${n===bufMin()?'selected':''}>${n?n+' minutes':'Off'}</option>`).join('')}</select></label><p class="note">Parents can't book a time that breaks this. You get a warning and can override.</p></section>`:''}
+  <section class="card"><h3>Your role</h3><p>${t?'You hold the teacher seat.':myKids().length?'Parent of '+myKids().map(s=>esc(s.name)).join(', ')+'.':'Not set up yet.'}</p>
+  ${t&&S.tkey?`<p>Teacher key: <span class="code">${esc(S.tkey)}</span></p><p class="note">Save this. You need it to use the teacher view on another phone or browser.</p>`:''}
+  <label style="max-width:320px;margin-top:8px">Your name<input id="nameSet" maxlength="40" value="${esc(myName())}"></label></section>`;
+}
+
+function propose(sid,key){
+  const st=S.students.find(s=>s.id===sid);if(!st)return;
+  const l=lessons(st,12).find(x=>x.key===key)||{date:key,time:st.time};
+  $('#dform').innerHTML=`<h2>Change ${esc(st.name)}'s lesson</h2><p class="meta">Now: ${fmtD(l.date)} at ${fmtT(l.time)}</p>
+   <label style="margin-bottom:10px"><span><input type="checkbox" id="pSkip" style="min-height:auto;width:20px;height:20px;vertical-align:middle"> Skip this week instead</span></label>
+   <div class="grid2" id="pWhen"><label>New date<input type="date" id="pDate" value="${l.date}" min="${ymd(new Date())}"></label><label>New time<input type="time" id="pTime" value="${l.time}"></label></div>
+   <label style="margin-top:10px">Note (optional)<input id="pNote" maxlength="140" autocomplete="off"></label>
+   <p class="err" id="pErr"></p><div class="row"><button class="primary" id="pGo" value="go">Send request</button><button class="ghost" value="cancel" formnovalidate>Cancel</button></div>`;
+  S.override=null;
+  const dlg=$('#dlg');dlg.showModal();
+  $('#pSkip').onchange=e=>{$('#pWhen').style.display=e.target.checked?'none':''};
+  $('#pGo').onclick=async e=>{e.preventDefault();
+    const skip=$('#pSkip').checked,nd=$('#pDate').value,nt=$('#pTime').value,err=$('#pErr');
+    if(at(l.date,l.time).getTime()-Date.now()<24*36e5){err.textContent='Too close. Changes lock 24 hours before a lesson.';return}
+    if(!skip){
+      if(!nd||!nt){err.textContent='Pick a date and time.';return}
+      if(at(nd,nt).getTime()-Date.now()<24*36e5){err.textContent='The new time needs to be at least 24 hours away.';return}
+      if(nd===l.date&&nt===l.time){err.textContent="That's the same time it already is.";return}
+      const c=conflict(nd,nt,st.dur||30,sid,key),sig=nd+nt;
+      if(c&&!(c.kind==='travel'&&isTeacher()&&S.override===sig)){err.textContent=conflictMsg(c,isTeacher());S.override=c.kind==='travel'?sig:null;return}
+    }
+    const id=rid();
+    try{await S.db.doc('requests/'+id).set({id,studentId:sid,lessonKey:key,newDate:skip?null:nd,newTime:skip?null:nt,skip,note:$('#pNote').value.trim(),from:S.me,fromRole:isTeacher()?'teacher':'parent',status:'pending',createdAt:Date.now()});dlg.close();S.view='inbox';render()}
+    catch(x){err.textContent="Couldn't send. Check your connection and try again."}
+  };
+}
+async function answer(id,yes){
+  const r=S.reqs.find(x=>x.id===id);if(!r)return;
+  try{
+    if(yes){
+      if(!r.skip){const st=S.students.find(s=>s.id===r.studentId);const c=st&&conflict(r.newDate,r.newTime,st.dur||30,r.studentId,r.lessonKey);if(c&&c.kind==='overlap'){alertBox('That slot got taken in the meantime. Decline and ask for another time.');return}}
+      await S.db.doc('overrides/'+r.studentId+'_'+r.lessonKey).set({studentId:r.studentId,date:r.lessonKey,newDate:r.newDate,newTime:r.newTime,skipped:!!r.skip,by:S.me,at:Date.now()});
+    }
+    await S.db.doc('requests/'+id).update({status:yes?'accepted':'declined',decidedBy:S.me,decidedAt:Date.now()});
+  }catch(e){alertBox("Couldn't save that answer. Try again in a moment.")}
+}
+function alertBox(msg){$('#dform').innerHTML=`<h3>Hold on</h3><p>${esc(msg)}</p><button class="primary" value="ok">OK</button>`;$('#dlg').showModal()}
+function editSlot(id){
+  const s=S.students.find(x=>x.id===id);if(!s)return;
+  $('#dform').innerHTML=`<h2>Edit ${esc(s.name)}</h2><div class="grid2"><label>Day<select id="eDay">${DAYS.map((d,i)=>`<option value="${i}" ${i==s.day?'selected':''}>${d}</option>`).join('')}</select></label><label>Time<input type="time" id="eTime" value="${esc(s.time)}"></label><label>Length<select id="eDur">${[30,45,60].map(n=>`<option ${n==(s.dur||30)?'selected':''}>${n}</option>`).join('')}</select></label><label>Town / area<input id="eArea" maxlength="30" autocomplete="off" value="${esc(s.area||'')}"></label></div><p class="note">Changes the regular weekly slot going forward.</p><div class="row"><button class="primary" id="eGo">Save</button><button class="ghost" value="c">Cancel</button></div>`;
+  $('#dlg').showModal();
+  $('#eGo').onclick=async e=>{e.preventDefault();await S.db.doc('students/'+id).update({day:Number($('#eDay').value),time:$('#eTime').value,dur:Number($('#eDur').value),area:$('#eArea').value.trim()});$('#dlg').close()};
+}
+function confirmBox(msg,fn){$('#dform').innerHTML=`<h3>Are you sure?</h3><p>${esc(msg)}</p><div class="row"><button class="no" id="cYes">Yes, remove</button><button class="ghost" value="c">Cancel</button></div>`;$('#dlg').showModal();$('#cYes').onclick=async e=>{e.preventDefault();await fn();$('#dlg').close()}}
+
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.v){S.view=b.dataset.v;render();return}
+  if(b.dataset.wk){S.weekOff=b.dataset.wk==='0'?0:S.weekOff+Number(b.dataset.wk);render();return}
+  if(b.dataset.prop){const[s,k]=b.dataset.prop.split('|');propose(s,k);return}
+  if(b.dataset.ans){const[i,y]=b.dataset.ans.split('|');b.disabled=true;answer(i,y==='1');return}
+  if(b.dataset.wd){b.disabled=true;await S.db.doc('requests/'+b.dataset.wd).update({status:'withdrawn',decidedBy:S.me,decidedAt:Date.now()});return}
+  if(b.dataset.edit){editSlot(b.dataset.edit);return}
+  if(b.dataset.del){const s=S.students.find(x=>x.id===b.dataset.del);confirmBox(`Remove ${s?s.name:'this student'} and their schedule?`,()=>S.db.doc('students/'+b.dataset.del).delete());return}
+  if(b.id==='claim'){if(!await saveName('cErr'))return;b.disabled=true;const key=code()+code();
+    try{await S.db.doc('secrets/teacher').set({key});}catch(x){$('#cErr').textContent='Someone already holds the teacher seat.';b.disabled=false;return}
+    try{await S.db.doc('teachers/'+S.me).set({key});await S.db.doc('config/main').set({claimed:true,buffer:30});S.teacher=true;S.tkey=key;S.view='settings';render()}catch(x){$('#cErr').textContent="Couldn't claim the seat. Try again."}return}
+  });
+document.addEventListener('submit',async e=>{
+  e.preventDefault();const f=e.target;
+  if(f.id==='addS'){const fd=new FormData(f);const name=String(fd.get('name')).trim();if(!name)return;const id=rid();
+    try{await S.db.doc('students/'+id).set({id,name,day:Number(fd.get('day')),time:fd.get('time'),dur:Number(fd.get('dur')),area:String(fd.get('area')||'').trim(),code:code(),parentIds:[],createdAt:Date.now()});f.reset()}catch(x){$('#sErr').textContent="Couldn't add. Try again."}}
+  if(f.id==='tkey'){if(!await saveName('kErr'))return;const key=String(new FormData(f).get('key')||'').trim().toUpperCase();try{await S.db.doc('teachers/'+S.me).set({key});S.teacher=true;S.tkey=key;S.view='home';render()}catch(x){$('#kErr').textContent="That key didn't work."}return}
+  if(f.id==='join'){if(!myName()&&!await saveName('jErr'))return;const c=String(new FormData(f).get('code')||'').trim().toUpperCase();const err=f.nextElementSibling;
+    const st=S.students.find(s=>s.code===c);if(!st){err.textContent="No student with that code. Double-check with your teacher.";return}
+    if((st.parentIds||[]).includes(S.me)){err.textContent='Already linked.';return}
+    try{await S.db.doc('students/'+st.id).update({parentIds:[...(st.parentIds||[]),S.me]});S.view='home'}catch(x){err.textContent="Couldn't link. Check your connection and try again."}}
+});
+document.addEventListener('change',async e=>{
+  if(e.target.id==='buf'){try{await S.db.doc('config/main').set({claimed:true,buffer:Number(e.target.value)},{merge:true})}catch(x){alertBox("Couldn't save the buffer.")}return}
+  if(e.target.id==='rem'){S.prefs.remind=Number(e.target.value);render();try{await S.db.doc('people/'+S.me).set({remind:S.prefs.remind},{merge:true})}catch(x){}}
+  if(e.target.id==='nameSet'){const v=e.target.value.trim();if(v)try{await S.db.doc('people/'+S.me).set({name:v},{merge:true})}catch(x){}}
+});
+
+async function saveName(errId){
+  const el=$('#myName');const v=el?el.value.trim():myName();
+  if(!v){const e=$('#'+errId);if(e)e.textContent='Add your name at the top first.';el&&el.focus();return false}
+  if(v!==myName()){try{await S.db.doc('people/'+S.me).set({name:v},{merge:true});S.people[S.me]={...(S.people[S.me]||{}),name:v}}catch(x){return false}}
+  return true;
+}
+(async()=>{
+  if(!window.firebase||!window.HONK_FIREBASE){S.err='Honk Time is waiting on its database setup. Check back soon.';render();return}
+  try{
+    firebase.initializeApp(window.HONK_FIREBASE);
+    const auth=firebase.auth();
+    const u=auth.currentUser||await new Promise((res,rej)=>{const off=auth.onAuthStateChanged(x=>{if(x){off();res(x)}});auth.signInAnonymously().catch(rej)});
+    const db=firebase.firestore();S.db=db;S.me=u.uid;
+    try{const t=await db.doc('teachers/'+S.me).get();if(t.exists){S.teacher=true;S.tkey=t.data().key}}catch(x){}
+    const go=()=>{if(!$('#dlg').open)render()};
+    db.doc('config/main').onSnapshot(s=>{S.cfg=s.exists?s.data():null;go()},()=>{});
+    db.collection('people').onSnapshot(q=>{const o={};for(const d of q.docs)o[d.id]=d.data();S.people=o;if(o[S.me]&&o[S.me].remind)S.prefs.remind=o[S.me].remind;go()},()=>{});
+    db.collection('students').onSnapshot(q=>{S.students=q.docs.map(d=>({...d.data(),id:d.data().id||d.id}));go()},()=>{});
+    db.collection('requests').onSnapshot(q=>{S.reqs=q.docs.map(d=>({...d.data(),id:d.data().id||d.id}));go()},()=>{});
+    db.collection('overrides').onSnapshot(q=>{const o={};for(const d of q.docs){const v=d.data();o[v.studentId+'_'+v.date]=v}S.ovr=o;go()},()=>{});
+    render();
+  }catch(e){S.db=null;S.err="The goose couldn't reach the pond. Check your connection and reload.";render()}
+})();
+$('#dlg').addEventListener('close',()=>render());
+}
+</script>
+</body>
+</html>
