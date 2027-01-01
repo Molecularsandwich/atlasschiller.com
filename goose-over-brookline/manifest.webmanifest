@@ -1,0 +1,18 @@
+{
+  "id": "/goose-over-brookline/",
+  "name": "Goose over Brookline",
+  "short_name": "Goose",
+  "description": "Ride a giant Canada goose down Harvard Street. Flap your arms to fly.",
+  "start_url": "/goose-over-brookline/?app=1",
+  "scope": "/goose-over-brookline/",
+  "display": "standalone",
+  "orientation": "landscape",
+  "theme_color": "#00653a",
+  "background_color": "#a9c9dc",
+  "categories": ["games"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
